@@ -261,7 +261,11 @@ class PlaybackController(private val context: Context) {
                         _currentPosition.value = 0
                         _duration.value = 0
                         val newIndex = this@apply.currentMediaItemIndex
+                        val wrapped = lastMediaItemIndex == this@apply.mediaItemCount - 1 && newIndex == 0 &&
+                            this@apply.repeatMode == Player.REPEAT_MODE_ALL &&
+                            (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
                         lastMediaItemIndex = newIndex
+                        if (wrapped && _isShuffle.value) startNewShuffleRound(this@apply)
                         updateCurrentTrackState(mediaItem)
                         com.example.widget.MusicWidgetProvider.updateAllWidgets(context)
                     }
@@ -488,12 +492,16 @@ class PlaybackController(private val context: Context) {
         setPlaybackList(shuffled, randomFirstTrack, isExplicitShuffle = true)
     }
 
-    fun setPlaybackList(list: List<TrackEntity>, startTrack: TrackEntity? = null, isExplicitShuffle: Boolean = false) {
+    fun setPlaybackList(inputList: List<TrackEntity>, startTrack: TrackEntity? = null, isExplicitShuffle: Boolean = false) {
         enqueuedNextTrackIds.clear()
         lastMediaItemIndex = -1
+        var list = inputList
         if (!isExplicitShuffle) {
-            basePlaybackList = list
-            _isShuffle.value = false
+            basePlaybackList = inputList
+            // As on Windows, shuffle stays on: the chosen song plays first, the rest shuffled after it.
+            if (_isShuffle.value && inputList.isNotEmpty()) {
+                list = fairShuffle(inputList, startTrack ?: inputList.first())
+            }
         }
         ensurePlayer()
         _currentPlaybackList.value = list
@@ -853,7 +861,11 @@ class PlaybackController(private val context: Context) {
 
     fun playPrevious() {
         ensurePlayer()
-        if (exoPlayer?.hasPreviousMediaItem() == true) {
+        // More than 3 s in: back to the start of this song (as on Windows).
+        if ((exoPlayer?.currentPosition ?: 0L) > 3000L) {
+            exoPlayer?.seekTo(0L)
+            _currentPosition.value = 0
+        } else if (exoPlayer?.hasPreviousMediaItem() == true) {
             exoPlayer?.seekToPreviousMediaItem()
         } else {
             exoPlayer?.seekTo(0L)
@@ -861,41 +873,9 @@ class PlaybackController(private val context: Context) {
         smoothPlay()
     }
 
-    private fun fairShuffle(tracks: List<TrackEntity>, firstTrack: TrackEntity? = null): List<TrackEntity> {
-        if (tracks.isEmpty()) return emptyList()
-        val remaining = tracks.toMutableList()
-        firstTrack?.let { remaining.remove(it) }
-
-        if (remaining.isEmpty()) {
-            return firstTrack?.let { listOf(it) } ?: emptyList()
-        }
-
-        val byArtist = remaining.groupBy { it.artist }
-            .mapValues { it.value.shuffled() }
-
-        val totalRemaining = remaining.size
-        val result = arrayOfNulls<TrackEntity>(totalRemaining)
-
-        val sortedArtists = byArtist.entries.sortedByDescending { it.value.size }
-
-        for ((_, artistTracks) in sortedArtists) {
-            val spacing = totalRemaining.toDouble() / artistTracks.size
-            var offset = kotlin.random.Random.nextDouble(spacing)
-
-            for (track in artistTracks) {
-                var targetIndex = offset.toInt() % totalRemaining
-                while (result[targetIndex] != null) {
-                    targetIndex = (targetIndex + 1) % totalRemaining
-                }
-                result[targetIndex] = track
-                offset += spacing
-            }
-        }
-
-        val finalList = result.filterNotNull().toMutableList()
-        firstTrack?.let { finalList.add(0, it) }
-        return finalList
-    }
+    /** Plain random order with [firstTrack] kept first, the same as Neo for Windows. */
+    private fun fairShuffle(tracks: List<TrackEntity>, firstTrack: TrackEntity? = null): List<TrackEntity> =
+        com.example.util.NeoShuffle.shuffleKeepingFirst(tracks, firstTrack)
 
     /**
      * Reorders the player's queue to [newList] without touching the item that is playing: everything
@@ -920,6 +900,22 @@ class PlaybackController(private val context: Context) {
         if (before.isNotEmpty()) player.addMediaItems(0, getMediaItemsFromList(before))
         lastMediaItemIndex = player.currentMediaItemIndex
         return true
+    }
+
+    /**
+     * Repeat All + shuffle wrapped round to the first song: give the rest a fresh order (the song
+     * now playing stays put, so the one that just ended can't come straight back).
+     */
+    private fun startNewShuffleRound(player: ExoPlayer) {
+        val list = _currentPlaybackList.value
+        val current = list.getOrNull(player.currentMediaItemIndex) ?: return
+        if (player.currentMediaItem?.mediaId != current.id.toString()) return
+        val round = com.example.util.NeoShuffle.newRound(list, current)
+        if (round === list) return
+        playScope.launch {
+            if (_currentPlaybackList.value !== list || !_isShuffle.value) return@launch
+            if (reorderQueueKeepingCurrent(player, round, current)) _currentPlaybackList.value = round
+        }
     }
 
     fun toggleShuffle() {
