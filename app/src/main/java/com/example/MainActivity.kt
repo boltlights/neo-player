@@ -650,8 +650,10 @@ fun MainScreenLayout(
                         .background(Color.Black)
                         .border(1.5.dp, Color.White, RoundedCornerShape(16.dp))
                         .clickable {
-                            if (allTracks.isNotEmpty()) {
-                                viewModel.playbackController.playShuffledList(allTracks)
+                            // With a search typed (a song, artist or genre), shuffle just the results.
+                            val toShuffle = if (currentScreen == Screen.LIBRARY && searchQuery.isNotBlank()) searchResultTracks else allTracks
+                            if (toShuffle.isNotEmpty()) {
+                                viewModel.playbackController.playShuffledList(toShuffle)
                                 Toast.makeText(context, context.getString(R.string.toast_queue_shuffled_played), Toast.LENGTH_SHORT).show()
                                 viewModel.setPlayerExpanded(true)
                             }

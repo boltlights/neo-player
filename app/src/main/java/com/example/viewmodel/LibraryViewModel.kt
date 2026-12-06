@@ -95,48 +95,7 @@ class LibraryViewModel(
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val searchResultTracks: StateFlow<List<TrackEntity>> = combine(sortedTracks, searchQuery) { tracks, query ->
-        if (query.isBlank()) {
-            tracks
-        } else {
-            val terms = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
-            if (terms.isEmpty()) {
-                tracks
-            } else {
-                tracks.filter { track ->
-                    val title = track.title.lowercase()
-                    val artist = track.artist.lowercase()
-                    val album = track.album.lowercase()
-                    val albumArtist = track.albumArtist?.lowercase() ?: ""
-                    val genre = track.genre?.lowercase() ?: ""
-                    val yearStr = track.year?.toString() ?: ""
-                    val customTags = track.customTags?.lowercase() ?: ""
-                    val lyrics = track.lyrics?.lowercase() ?: ""
-                    val fileName = track.filePath.substringAfterLast('/').lowercase()
-
-                    terms.all { rawTerm ->
-                        val term = rawTerm.removePrefix("#").removePrefix("tag:").removePrefix("genre:").removePrefix("year:")
-                        if (term.isEmpty()) return@all true
-
-                        when {
-                            rawTerm.startsWith("year:") -> yearStr.contains(term)
-                            rawTerm.startsWith("genre:") -> genre.contains(term)
-                            rawTerm.startsWith("tag:") -> customTags.contains(term)
-                            else -> {
-                                title.contains(term) ||
-                                artist.contains(term) ||
-                                album.contains(term) ||
-                                albumArtist.contains(term) ||
-                                genre.contains(term) ||
-                                yearStr.contains(term) ||
-                                customTags.contains(term) ||
-                                lyrics.contains(term) ||
-                                fileName.contains(term)
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        com.example.util.LibrarySearch.search(tracks, query)
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val indexedAlbums: StateFlow<List<com.example.data.IndexedAlbum>> = searchResultTracks.map { tracks ->
