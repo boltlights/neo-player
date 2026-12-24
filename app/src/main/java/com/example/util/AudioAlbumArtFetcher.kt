@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.os.ParcelFileDescriptor
 import coil.ImageLoader
 import coil.decode.DataSource
 import coil.decode.ImageSource
@@ -142,7 +141,6 @@ class AudioAlbumArtFetcher(
 
         // 3. EXTRACTION TIER (Background worker or initial cache miss):
         val retriever = MediaMetadataRetriever()
-        var pfd: ParcelFileDescriptor? = null
         try {
             val contentUri = if (data.scheme == "audiocover") {
                 Uri.parse(data.toString().replaceFirst("audiocover://", "content://"))
@@ -150,19 +148,8 @@ class AudioAlbumArtFetcher(
                 data
             }
 
-            if (contentUri.scheme == "file") {
-                retriever.setDataSource(contentUri.path)
-            } else if (contentUri.scheme == "content") {
-                try {
-                    pfd = context.contentResolver.openFileDescriptor(contentUri, "r")
-                    if (pfd != null) {
-                        retriever.setDataSource(pfd.fileDescriptor)
-                    } else {
-                        retriever.setDataSource(context, contentUri)
-                    }
-                } catch (_: Exception) {
-                    retriever.setDataSource(context, contentUri)
-                }
+            if (contentUri.scheme == "file" || contentUri.scheme == "content") {
+                SongFiles.bind(retriever, context, contentUri)
             } else {
                 retriever.setDataSource(context, contentUri)
             }
@@ -239,7 +226,6 @@ class AudioAlbumArtFetcher(
             if (e is kotlinx.coroutines.CancellationException) throw e
             Timber.tag("AudioAlbumArtFetcher").w(e, "Failed to retrieve album art for %s", data)
         } finally {
-            try { pfd?.close() } catch (_: Exception) {}
             try { retriever.release() } catch (_: Exception) {}
         }
         return null

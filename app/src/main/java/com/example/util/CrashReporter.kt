@@ -228,6 +228,27 @@ object CrashReporter {
     @Volatile private var isSyncingExits = false
 
     /**
+     * Label for a process exit worth logging, or null for an ordinary one.
+     *
+     * Android clearing Neo out while it sits unused in the background is normal housekeeping, not a
+     * fault. The same kill while Neo is on screen, playing or holding its media controls is one.
+     */
+    @androidx.annotation.VisibleForTesting
+    internal fun abnormalExitLabel(reason: Int, importance: Int): String? {
+        val inUse = importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_SERVICE
+        return when (reason) {
+            ApplicationExitInfo.REASON_CRASH -> "OS Uncaught Exception Crash"
+            ApplicationExitInfo.REASON_CRASH_NATIVE -> "Native Segfault / Crash (SIGSEGV/SIGABRT)"
+            ApplicationExitInfo.REASON_ANR -> "Application Not Responding (ANR)"
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "Excessive Resource Kill"
+            ApplicationExitInfo.REASON_LOW_MEMORY -> if (inUse) "Low Memory Killer (LMK)" else null
+            ApplicationExitInfo.REASON_DEPENDENCY_DIED -> if (inUse) "Killed with a system provider" else null
+            ApplicationExitInfo.REASON_SIGNALED -> if (inUse) "Process Signaled Kill" else null
+            else -> null
+        }
+    }
+
+    /**
      * Scans Android 11+ (API 30+) Historical Process Exit Reasons to find crashes, ANRs,
      * or native segfaults that the OS recorded when the process was killed.
      * Returns the count of newly synchronized exit events.
@@ -247,7 +268,7 @@ object CrashReporter {
                 isSyncingExits = false
                 return 0
             }
-            val exitList = am.getHistoricalProcessExitReasons(app.packageName, 0, 10) ?: run {
+            val exitList = am.getHistoricalProcessExitReasons(app.packageName, 0, 0) ?: run {
                 isSyncingExits = false
                 return 0
             }
@@ -259,17 +280,9 @@ object CrashReporter {
                 if (syncedTimestamps.contains(timestampStr)) continue
 
                 // Check if this exit reason is an abnormal termination
-                val (isCrashOrAnr, reasonLabel) = when (info.reason) {
-                    ApplicationExitInfo.REASON_CRASH -> true to "OS Uncaught Exception Crash"
-                    ApplicationExitInfo.REASON_CRASH_NATIVE -> true to "Native Segfault / Crash (SIGSEGV/SIGABRT)"
-                    ApplicationExitInfo.REASON_ANR -> true to "Application Not Responding (ANR)"
-                    ApplicationExitInfo.REASON_LOW_MEMORY -> true to "Low Memory Killer (LMK)"
-                    ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> true to "Excessive Resource Kill"
-                    ApplicationExitInfo.REASON_SIGNALED -> true to "Process Signaled Kill"
-                    else -> false to "Normal Exit (${info.reason})"
-                }
+                val reasonLabel = abnormalExitLabel(info.reason, info.importance)
 
-                if (isCrashOrAnr) {
+                if (reasonLabel != null) {
                     val traceText = readTraceInputStream(info.traceInputStream)
                     val desc = info.description ?: "No system description available"
                     val pssMb = info.pss / 1024
@@ -295,6 +308,8 @@ object CrashReporter {
                 syncedTimestamps.add(timestampStr)
             }
 
+            // Android only remembers the last few exits; older timestamps never come back.
+            syncedTimestamps.retainAll(exitList.map { it.timestamp.toString() }.toSet())
             prefs.edit().putStringSet(KEY_SYNCED_EXIT_TIMESTAMPS, syncedTimestamps).apply()
         } catch (t: Throwable) {
             Log.w(TAG, "Failed to scan historical process exits: ${t.message}")
@@ -511,7 +526,7 @@ object CrashReporter {
         val runtime = Runtime.getRuntime()
         val usedMemMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024)
         val maxMemMb = runtime.maxMemory() / (1024 * 1024)
-        val uptimeMinutes = SystemClock.elapsedRealtime() / (1000 * 60)
+        val uptimeMinutes = (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()) / (1000 * 60)
         val totalCount = getLogCount(app)
 
         return SystemHealthInfo(
@@ -751,8 +766,11 @@ object CrashReporter {
     private class CrashReportingTree : Timber.Tree() {
         override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
             val cleanTag = tag ?: "App"
+            // Timber appends the whole stack trace to the message. It is stored separately, and
+            // repeating it in every breadcrumb made the log many times longer than its content.
+            val text = if (t != null) message.substringBefore('\n') else message
             if (priority >= Log.INFO) {
-                addBreadcrumb("[$cleanTag] $message")
+                addBreadcrumb("[$cleanTag] ${text.take(300)}" + if (t != null) " (${t.javaClass.simpleName})" else "")
             }
             if (priority >= Log.ERROR) {
                 val ex = t ?: Exception(message)
@@ -761,7 +779,7 @@ object CrashReporter {
                     exception = ex,
                     isFatal = false,
                     customTag = cleanTag,
-                    customMessage = message
+                    customMessage = text
                 )
             }
         }

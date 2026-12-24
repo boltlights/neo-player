@@ -54,4 +54,19 @@ class LibrarySearchTest {
     fun blankReturnsEverything() {
         assertEquals(all, LibrarySearch.search(all, "  "))
     }
+
+    @Test
+    fun accentsAndApostrophesDontMatter() {
+        val a = t("Halo", artist = "Beyonc\u00e9")
+        val b = t("Don\u2019t Stop", artist = "FM")
+        assertEquals(listOf("Halo"), ids(LibrarySearch.search(listOf(a, b), "beyonce")))
+        assertEquals(listOf(b), LibrarySearch.search(listOf(a, b), "dont stop"))
+        assertEquals(listOf(b), LibrarySearch.search(listOf(a, b), "don't"))
+    }
+
+    @Test
+    fun amharicTextIsKept() {
+        val a = t("\u1230\u120b\u121d")
+        assertEquals(listOf(a), LibrarySearch.search(listOf(a, pop), "\u1230\u120b"))
+    }
 }

@@ -282,7 +282,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
                         if (realArt.startsWith("content://")) {
                             val retriever = android.media.MediaMetadataRetriever()
                             try {
-                                retriever.setDataSource(context, Uri.parse(realArt))
+                                com.example.util.SongFiles.bind(retriever, context, Uri.parse(realArt))
                                 val artBytes = retriever.embeddedPicture
                                 if (artBytes != null) {
                                     bitmap = android.graphics.BitmapFactory.decodeByteArray(artBytes, 0, artBytes.size, decodeOptions)

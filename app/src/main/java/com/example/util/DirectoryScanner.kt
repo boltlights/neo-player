@@ -25,15 +25,10 @@ object DirectoryScanner {
 
     private fun getDocumentLastModified(context: Context, docUri: Uri): Long {
         try {
-            context.contentResolver.query(
-                docUri,
-                arrayOf(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED),
-                null, null, null
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    return cursor.getLong(0)
-                }
-            }
+            return SongFiles.query(
+                context, docUri,
+                arrayOf(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+            ) { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L } ?: 0L
         } catch (e: Exception) {}
         return 0L
     }
@@ -191,7 +186,7 @@ object DirectoryScanner {
         val dirs = mutableListOf<String>()
 
         try {
-            context.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+            SongFiles.query(context, childrenUri, projection) { cursor ->
                 val idIndex = cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID)
                 val nameIndex = cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                 val mimeIndex = cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE)

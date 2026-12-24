@@ -80,4 +80,24 @@ class CrashReporterTest {
         assertTrue(summary.osVersion.isNotBlank())
         assertTrue(summary.isMonitoringActive)
     }
+
+    @Test
+    fun onlyExitsThatInterruptUseAreLogged() {
+        val dependency = android.app.ApplicationExitInfo.REASON_DEPENDENCY_DIED
+        val lowMemory = android.app.ApplicationExitInfo.REASON_LOW_MEMORY
+        assertNotNull(CrashReporter.abnormalExitLabel(dependency, 100))
+        assertNotNull(CrashReporter.abnormalExitLabel(dependency, 125))
+        assertEquals(null, CrashReporter.abnormalExitLabel(dependency, 400))
+        assertEquals(null, CrashReporter.abnormalExitLabel(lowMemory, 400))
+        assertNotNull(CrashReporter.abnormalExitLabel(android.app.ApplicationExitInfo.REASON_CRASH, 400))
+    }
+
+    @Test
+    fun stackTraceIsStoredOnlyOnce() {
+        timber.log.Timber.tag("Player").e(IllegalStateException("boom"), "Song failed")
+        val entry = CrashReporter.getStructuredEntries(context).first { it.tag == "Player" }
+        assertEquals("Song failed", entry.message)
+        assertTrue(entry.stackTrace.contains("IllegalStateException"))
+        assertTrue(entry.breadcrumbs.none { it.contains("\tat ") })
+    }
 }

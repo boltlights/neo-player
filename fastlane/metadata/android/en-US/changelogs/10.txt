@@ -1,0 +1,5 @@
+- Fixed Neo closing by itself when Android restarts its storage service
+- Fixed a playback error that could interrupt a song
+- Plays MP4 songs that were saved with an .mp3 name
+- Better search: genre names show only that genre, titles come first, accents and apostrophes don't matter
+- Clearer, shorter crash log

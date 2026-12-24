@@ -209,15 +209,18 @@ class PlaybackController(private val context: Context) {
                     enableFloatOutput: Boolean,
                     enableAudioTrackPlaybackParams: Boolean
                 ): AudioSink? {
-                    return DefaultAudioSink.Builder(context)
-                        .setAudioProcessors(arrayOf(replayGainProcessor))
-                        .setEnableFloatOutput(enableFloatOutput)
-                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                        .build()
+                    return SteadyAudioSink(
+                        DefaultAudioSink.Builder(context)
+                            .setAudioProcessors(arrayOf(replayGainProcessor))
+                            .setEnableFloatOutput(enableFloatOutput)
+                            .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                            .build()
+                    )
                 }
             }
 
             exoPlayer = ExoPlayer.Builder(context, renderersFactory)
+                .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(SongDataSource.Factory(context)))
                 .setAudioAttributes(audioAttributes, true)
                 .setHandleAudioBecomingNoisy(true)
                 .build().apply {
@@ -317,7 +320,11 @@ class PlaybackController(private val context: Context) {
 
                     override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                         super.onPlayerError(error)
-                        timber.log.Timber.tag("PlaybackController").e(error, "Player error")
+                        timber.log.Timber.tag("PlaybackController").e(
+                            error, "Player error %s at %d ms in song %s (%s)",
+                            error.errorCodeName, this@apply.currentPosition,
+                            this@apply.currentMediaItem?.mediaId, _currentTrack.value?.title
+                        )
                         
                         // Runtime/audio-output glitches (e.g. Media3's "Unexpected runtime error" from
                         // DefaultAudioSink after a low-memory event) are not the file's fault: resume

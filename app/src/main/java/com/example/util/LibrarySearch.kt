@@ -70,7 +70,17 @@ object LibrarySearch {
         return g.split('/', ';', ',', '|').map { normalize(it) }.filter { it.isNotEmpty() } + normalize(g)
     }
 
-    /** Lower case, hyphens/underscores as spaces, single spaces. */
-    fun normalize(s: String): String =
-        s.lowercase().replace('-', ' ').replace('_', ' ').replace(Regex("\\s+"), " ").trim()
+    private val ACCENTS = Regex("[\\u0300-\\u036F]")
+    private val APOSTROPHES = Regex("['\u2019\u2018`]")
+    private val SPACES = Regex("\\s+")
+
+    /**
+     * Lower case, hyphens/underscores as spaces, single spaces; accents and apostrophes dropped, so
+     * "beyonce" finds "Beyoncé" and "dont" finds "Don't".
+     */
+    fun normalize(s: String): String {
+        val plain = if (s.all { it.code < 0x80 }) s
+            else java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(ACCENTS, "")
+        return plain.lowercase().replace(APOSTROPHES, "").replace('-', ' ').replace('_', ' ').replace(SPACES, " ").trim()
+    }
 }

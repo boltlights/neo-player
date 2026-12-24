@@ -98,7 +98,7 @@ object MetadataExtractor {
             try {
                 if (uriString.startsWith("content://")) {
                     val uri = Uri.parse(uriString)
-                    context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                    android.os.ParcelFileDescriptor.AutoCloseInputStream(SongFiles.open(context, uri)).use { inputStream ->
                         tempFile = File.createTempFile("metadata_temp", ".$extension", context.cacheDir)
                         tempFile!!.outputStream().use { out ->
                             inputStream.copyTo(out)
@@ -114,6 +114,7 @@ object MetadataExtractor {
         
         if (file.exists() && file.isFile) {
             try {
+                extractMp4BehindId3(file, fileName)?.let { return@withContext it }
                 val audioFile = AudioFileIO.read(file)
                 val tag = audioFile.tag
                 val header = audioFile.audioHeader
@@ -199,11 +200,62 @@ object MetadataExtractor {
         return@withContext extractWithRetriever(context, uriString, fileName)
     }
     
+    /**
+     * Reads an MP4 that a downloader saved as ".mp3" with an ID3 tag in front (null for other files).
+     * Neither reader copes with these, so they had no length and were read again on every launch.
+     */
+    private fun extractMp4BehindId3(file: File, fileName: String): ExtractedMetadata? {
+        java.io.FileInputStream(file).use { input ->
+            val offset = SongFiles.mp4OffsetBehindId3(input.channel)
+            if (offset == 0L) return null
+            val header = java.nio.ByteBuffer.allocate(offset.toInt())
+            while (header.hasRemaining() && input.channel.read(header, header.position().toLong()) >= 0) { /* fill */ }
+            header.flip()
+            val tag: org.jaudiotagger.tag.Tag? = try {
+                when (header.get(3).toInt()) {
+                    2 -> org.jaudiotagger.tag.id3.ID3v22Tag(header, fileName)
+                    3 -> org.jaudiotagger.tag.id3.ID3v23Tag(header, fileName)
+                    else -> org.jaudiotagger.tag.id3.ID3v24Tag(header, fileName)
+                }
+            } catch (e: Throwable) {
+                if (e is OutOfMemoryError) throw e
+                Timber.tag("MetadataExtractor").w(e, "Unreadable ID3 tag in %s", fileName)
+                null
+            }
+            fun field(key: FieldKey): String? = try { tag?.getFirst(key)?.trim()?.takeIf { it.isNotEmpty() } } catch (e: Exception) { null }
+
+            val retriever = MediaMetadataRetriever()
+            val durationMs = try {
+                retriever.setDataSource(input.fd, offset, input.channel.size() - offset)
+                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+            } catch (e: RuntimeException) {
+                Timber.tag("MetadataExtractor").w(e, "No length found for %s", fileName)
+                null
+            } finally {
+                try { retriever.release() } catch (e: Exception) {}
+            }
+            val (title, artist) = inferTitleArtist(field(FieldKey.TITLE), field(FieldKey.ARTIST), fileName)
+            return ExtractedMetadata(
+                title = title,
+                artist = artist,
+                album = field(FieldKey.ALBUM),
+                albumArtist = field(FieldKey.ALBUM_ARTIST),
+                genre = field(FieldKey.GENRE),
+                durationMs = durationMs,
+                discNumber = field(FieldKey.DISC_NO)?.substringBefore('/')?.toIntOrNull(),
+                trackNumber = inferTrackNumber(field(FieldKey.TRACK)?.substringBefore('/')?.toIntOrNull(), fileName, title),
+                musicBrainzId = null,
+                lyrics = field(FieldKey.LYRICS),
+                year = field(FieldKey.YEAR)?.filter { it.isDigit() }?.take(4)?.toIntOrNull()
+            )
+        }
+    }
+
     private fun extractWithRetriever(context: Context, uriString: String, fileName: String): ExtractedMetadata {
         val retriever = MediaMetadataRetriever()
         try {
             if (uriString.startsWith("content://")) {
-                retriever.setDataSource(context, Uri.parse(uriString))
+                SongFiles.bind(retriever, context, Uri.parse(uriString))
             } else {
                 retriever.setDataSource(uriString)
             }

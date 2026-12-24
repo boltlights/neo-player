@@ -244,35 +244,7 @@ fun AddTracksToPlaylistDialog(
     val selectedTrackIds = remember { mutableStateListOf<Int>() }
 
     val filteredTracks = remember(searchQuery, availableTracks) {
-        if (searchQuery.isBlank()) {
-            availableTracks
-        } else {
-            val terms = searchQuery.trim().lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
-            if (terms.isEmpty()) {
-                availableTracks
-            } else {
-                availableTracks.filter { track ->
-                    val title = track.title.lowercase()
-                    val artist = track.artist.lowercase()
-                    val album = track.album.lowercase()
-                    val genre = track.genre?.lowercase() ?: ""
-                    val yearStr = track.year?.toString() ?: ""
-                    val customTags = track.customTags?.lowercase() ?: ""
-
-                    terms.all { rawTerm ->
-                        val term = rawTerm.removePrefix("#").removePrefix("tag:").removePrefix("genre:").removePrefix("year:")
-                        if (term.isEmpty()) return@all true
-
-                        title.contains(term) ||
-                        artist.contains(term) ||
-                        album.contains(term) ||
-                        genre.contains(term) ||
-                        yearStr.contains(term) ||
-                        customTags.contains(term)
-                    }
-                }
-            }
-        }
+        com.example.util.LibrarySearch.search(availableTracks, searchQuery)
     }
 
     Dialog(onDismissRequest = onDismiss) {

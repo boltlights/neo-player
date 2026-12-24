@@ -97,9 +97,9 @@ object AudioQualityUtil {
         val retriever = MediaMetadataRetriever()
         try {
             if (track.sourceUri != null && track.sourceUri.startsWith("content://")) {
-                retriever.setDataSource(context, Uri.parse(track.sourceUri))
+                SongFiles.bind(retriever, context, Uri.parse(track.sourceUri))
             } else if (filePath.startsWith("file://")) {
-                retriever.setDataSource(context, Uri.parse(filePath))
+                SongFiles.bind(retriever, context, Uri.parse(filePath))
             } else {
                 retriever.setDataSource(filePath)
             }

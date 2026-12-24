@@ -72,7 +72,7 @@ class MusicWidgetProvider : AppWidgetProvider() {
                                 if (resolvedUri != null) {
                                     val retriever = android.media.MediaMetadataRetriever()
                                     try {
-                                        retriever.setDataSource(context, resolvedUri)
+                                        com.example.util.SongFiles.bind(retriever, context, resolvedUri)
                                         val artBytes = retriever.embeddedPicture
                                         if (artBytes != null) {
                                             val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }

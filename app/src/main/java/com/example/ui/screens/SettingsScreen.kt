@@ -935,7 +935,7 @@ fun ErrorLogsDialog(
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        "All systems running smoothly.\nNeo Player actively monitors:\nâ€¢ Uncaught fatal JVM exceptions\nâ€¢ Android OS system exits (ANRs, native crashes, LMK)\nâ€¢ Unhandled coroutines and player errors",
+                                        "All systems running smoothly.\nNeo Player actively monitors:\n• Uncaught fatal JVM exceptions\n• Android OS system exits (ANRs, native crashes, LMK)\n• Unhandled coroutines and player errors",
                                         fontSize = 11.sp,
                                         fontFamily = FontFamily.Monospace,
                                         color = onBgColor.copy(alpha = 0.7f),
@@ -1086,10 +1086,10 @@ private fun CrashEntryCard(
     var isExpanded by remember { mutableStateOf(false) }
 
     val (badgeBg, badgeText, badgeLabel) = when {
-        entry.isSystemExit -> Triple(Color(0xFFE65100).copy(alpha = 0.25f), Color(0xFFFF9800), "âš ï¸ SYSTEM EXIT / ANR")
-        entry.isFatal -> Triple(Color.Red.copy(alpha = 0.25f), Color(0xFFFF5252), "ðŸ”¥ FATAL CRASH")
-        entry.tag.contains("Diagnostic") -> Triple(Color(0xFF0288D1).copy(alpha = 0.25f), Color(0xFF4FC3F7), "ðŸ§ª TEST DIAGNOSTIC")
-        else -> Triple(Color(0xFFFBC02D).copy(alpha = 0.25f), Color(0xFFFFD54F), "âš ï¸ ERROR")
+        entry.isSystemExit -> Triple(Color(0xFFE65100).copy(alpha = 0.25f), Color(0xFFFF9800), "⚠️ SYSTEM EXIT / ANR")
+        entry.isFatal -> Triple(Color.Red.copy(alpha = 0.25f), Color(0xFFFF5252), "🔥 FATAL CRASH")
+        entry.tag.contains("Diagnostic") -> Triple(Color(0xFF0288D1).copy(alpha = 0.25f), Color(0xFF4FC3F7), "🧪 TEST DIAGNOSTIC")
+        else -> Triple(Color(0xFFFBC02D).copy(alpha = 0.25f), Color(0xFFFFD54F), "⚠️ ERROR")
     }
 
     Card(
@@ -1160,7 +1160,7 @@ private fun CrashEntryCard(
             if (entry.breadcrumbs.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Recent Actions: ${entry.breadcrumbs.takeLast(2).joinToString(" â†’ ")}",
+                    text = "Recent Actions: ${entry.breadcrumbs.takeLast(2).joinToString(" → ")}",
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
                     color = accentColor.copy(alpha = 0.8f)
@@ -1180,7 +1180,7 @@ private fun CrashEntryCard(
                     contentPadding = PaddingValues(0.dp)
                 ) {
                     Text(
-                        if (isExpanded) "Hide Stack Trace â–²" else "View Stack Trace â–¼",
+                        if (isExpanded) "Hide Stack Trace ▲" else "View Stack Trace ▼",
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace,
                         color = accentColor
