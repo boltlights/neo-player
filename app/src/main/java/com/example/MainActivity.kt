@@ -199,13 +199,19 @@ fun MainScreenLayout(
 
     val playerBgColor by viewModel.currentBgColor.collectAsStateWithLifecycle()
     val liquidPaletteEnabled by viewModel.liquidPaletteEnabled.collectAsStateWithLifecycle()
+    val playerThemeMode by viewModel.appThemeMode.collectAsStateWithLifecycle()
+    val retroColor by viewModel.retroColor.collectAsStateWithLifecycle()
 
     val view = androidx.compose.ui.platform.LocalView.current
     val currentBg = MaterialTheme.colorScheme.background
     
     if (!view.isInEditMode) {
         val topColor = if (isPlayerExpanded) {
-            if (liquidPaletteEnabled) playerBgColor else currentBg
+            when {
+                playerThemeMode == AppThemeMode.NEO_RETRO -> Color(0xFF000000 or retroColor.body.toLong())
+                liquidPaletteEnabled -> playerBgColor
+                else -> currentBg
+            }
         } else {
             currentBg
         }

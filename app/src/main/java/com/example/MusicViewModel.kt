@@ -151,7 +151,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     fun updateSortOption(option: String) = library.updateSortOption(option)
     fun updateLibraryTabs(tabs: List<String>) = library.updateLibraryTabs(tabs)
     fun updateLibraryOrder(orderedTracks: List<TrackEntity>) = library.updateLibraryOrder(orderedTracks)
-    fun fetchLyricsIfMissing(track: TrackEntity) = library.fetchLyricsIfMissing(track)
+    fun fetchLyrics(track: TrackEntity) = library.fetchLyrics(track)
     fun deleteTrack(ctx: Context, track: TrackEntity) = library.deleteTrack(ctx, track) { playback.setPlayerExpanded(false) }
     fun deleteTracks(ctx: Context, tracks: List<TrackEntity>) = library.deleteTracks(ctx, tracks) { playback.setPlayerExpanded(false) }
     fun onDeleteConfirmationResult(granted: Boolean) = library.onDeleteConfirmationResult(context, granted)
@@ -166,6 +166,8 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     val appThemeMode get() = settings.appThemeMode
     val useBlackTheme get() = settings.useBlackTheme
     val isAmoledEnabled get() = settings.isAmoledEnabled
+    val retroColor get() = settings.retroColor
+    val retroCoverLabel get() = settings.retroCoverLabel
     val albumArtStyle get() = settings.albumArtStyle
     val libraryAlbumArtStyle get() = settings.libraryAlbumArtStyle
     val rotateCd get() = settings.rotateCd
@@ -187,6 +189,8 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     fun changeThemeStyle(style: MusicThemeStyle) = settings.changeThemeStyle(style)
     fun setAppThemeMode(mode: AppThemeMode) = settings.changeAppThemeMode(mode)
     fun setUseBlackTheme(enabled: Boolean) = settings.setUseBlackTheme(enabled)
+    fun setRetroCoverLabel(enabled: Boolean) = settings.setRetroCoverLabel(enabled)
+    fun setRetroColor(color: RetroColor) = settings.setRetroColor(color)
     fun setAlbumArtStyle(style: AlbumArtStyle) = settings.setAlbumArtStyle(style)
     fun setLibraryAlbumArtStyle(style: LibraryAlbumArtStyle) = settings.setLibraryAlbumArtStyle(style)
     fun setRotateCd(rotate: Boolean) = settings.setRotateCd(rotate)
@@ -206,6 +210,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     val currentScreen get() = playback.currentScreen
     val isPlayerExpanded get() = playback.isPlayerExpanded
     val currentBgColor get() = playback.currentBgColor
+    val coverStripes get() = playback.coverStripes
 
     fun selectScreen(screen: Screen) = playback.selectScreen(screen)
     fun setPlayerExpanded(expanded: Boolean) = playback.setPlayerExpanded(expanded)

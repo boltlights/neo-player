@@ -6,6 +6,7 @@ import com.example.AppThemeMode
 import com.example.MusicThemeStyle
 import com.example.AlbumArtStyle
 import com.example.LibraryAlbumArtStyle
+import com.example.RetroColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,13 @@ class SettingsRepository(context: Context) {
 
     private val _appThemeMode = MutableStateFlow(AppThemeMode.NEO_CLASSIC)
     val appThemeMode: StateFlow<AppThemeMode> = _appThemeMode.asStateFlow()
+
+    private val _retroColor = MutableStateFlow(RetroColor.CREAM)
+    val retroColor: StateFlow<RetroColor> = _retroColor.asStateFlow()
+
+    /** Prints the album cover on the retro cassette's label. */
+    private val _retroCoverLabel = MutableStateFlow(false)
+    val retroCoverLabel: StateFlow<Boolean> = _retroCoverLabel.asStateFlow()
 
     private val _useBlackTheme = MutableStateFlow(true)
     val useBlackTheme: StateFlow<Boolean> = _useBlackTheme.asStateFlow()
@@ -90,6 +98,8 @@ class SettingsRepository(context: Context) {
                 AppThemeMode.NEO_CLASSIC
             }
             _useBlackTheme.value = sharedPrefs.getBoolean("use_black_theme", true)
+            _retroColor.value = RetroColor.byName(sharedPrefs.getString("retro_color", null))
+            _retroCoverLabel.value = sharedPrefs.getBoolean("retro_cover_label", false)
             _albumArtStyle.value = try {
                 AlbumArtStyle.valueOf(sharedPrefs.getString("album_art_style", AlbumArtStyle.CD.name) ?: AlbumArtStyle.CD.name)
             } catch (e: Exception) {
@@ -139,6 +149,16 @@ class SettingsRepository(context: Context) {
     fun setUseBlackTheme(enabled: Boolean) {
         _useBlackTheme.value = enabled
         sharedPrefs.edit().putBoolean("use_black_theme", enabled).apply()
+    }
+
+    fun setRetroCoverLabel(enabled: Boolean) {
+        _retroCoverLabel.value = enabled
+        sharedPrefs.edit().putBoolean("retro_cover_label", enabled).apply()
+    }
+
+    fun setRetroColor(color: RetroColor) {
+        _retroColor.value = color
+        sharedPrefs.edit().putString("retro_color", color.name).apply()
     }
 
     fun setAlbumArtStyle(style: AlbumArtStyle) {

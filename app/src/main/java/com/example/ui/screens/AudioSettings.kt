@@ -266,17 +266,7 @@ fun PlaybackAudioSettingsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable {
-                    try {
-                        val sessionId = viewModel.playbackController.exoPlayer?.audioSessionId ?: 0
-                        val intent = android.content.Intent(android.media.audiofx.AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
-                            putExtra(android.media.audiofx.AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
-                            putExtra(android.media.audiofx.AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
-                            putExtra(android.media.audiofx.AudioEffect.EXTRA_CONTENT_TYPE, 0)
-                        }
-                        context.startActivity(intent)
-                    } catch (e: Exception) {
-                        android.widget.Toast.makeText(context, context.getString(R.string.toast_equalizer_not_supported), android.widget.Toast.LENGTH_SHORT).show()
-                    }
+                    openSystemEqualizer(context, viewModel)
                 }
         ) {
             Row(
@@ -317,5 +307,19 @@ fun PlaybackAudioSettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(40.dp))
+    }
+}
+
+/** Opens the phone's own equalizer for Neo's sound, or says so when the phone has none. */
+internal fun openSystemEqualizer(context: android.content.Context, viewModel: MusicViewModel) {
+    try {
+        val intent = android.content.Intent(android.media.audiofx.AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
+            putExtra(android.media.audiofx.AudioEffect.EXTRA_AUDIO_SESSION, viewModel.playbackController.exoPlayer?.audioSessionId ?: 0)
+            putExtra(android.media.audiofx.AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+            putExtra(android.media.audiofx.AudioEffect.EXTRA_CONTENT_TYPE, 0)
+        }
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        android.widget.Toast.makeText(context, context.getString(R.string.toast_equalizer_not_supported), android.widget.Toast.LENGTH_SHORT).show()
     }
 }

@@ -52,6 +52,17 @@ object UriGrants {
         }
     }
 
+    /** A URI for the storage document [docId] (which may not exist) through a folder Neo holds, or null. */
+    fun inFolder(context: Context, docId: String): Uri? {
+        val tree = persisted(context).map { it.uri }.firstOrNull { tree ->
+            isTree(tree) && tree.authority == "com.android.externalstorage.documents" && run {
+                val treeId = DocumentsContract.getTreeDocumentId(tree)
+                treeId.endsWith(":") && docId.startsWith(treeId) || docId.startsWith(treeId.trimEnd('/') + "/")
+            }
+        } ?: return null
+        return DocumentsContract.buildDocumentUriUsingTree(tree, docId)
+    }
+
     /** Persists a picked folder, first making room so it cannot be the grant that gets evicted. */
     fun takeFolder(context: Context, treeUri: Uri) {
         makeRoom(context)

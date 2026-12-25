@@ -173,16 +173,20 @@ class LibraryViewModel(
         }
     }
 
-    fun fetchLyricsIfMissing(track: TrackEntity) {
-        if (track.lyrics != null) return
+    /**
+     * Fills in a song's lyrics from its .lrc file or its tags. The file is looked at every time the
+     * song is opened, so lyrics added or corrected on the PC show up without a rescan.
+     */
+    fun fetchLyrics(track: TrackEntity) {
         if (track.isMetadataPending) return
 
         scope.launch(Dispatchers.IO) {
             try {
-                val extracted = MetadataExtractor.extract(application, track.sourceUri ?: track.filePath, track.filePath)
-                val lyricsToSave = extracted.lyrics ?: ""
-                val updatedTrack = track.copy(lyrics = lyricsToSave)
-                repository.updateTrack(updatedTrack)
+                val fromFile = com.example.util.LyricsFile.read(application, track.sourceUri, track.filePath)
+                val known = track.lyrics
+                    ?: MetadataExtractor.extract(application, track.sourceUri ?: track.filePath, track.filePath).lyrics
+                val lyrics = com.example.util.LyricsFile.best(fromFile, known) ?: ""
+                if (lyrics != track.lyrics) repository.updateTrack(track.copy(lyrics = lyrics))
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 e.printStackTrace()

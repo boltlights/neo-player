@@ -112,9 +112,6 @@ fun FocusedNowPlayingScreen(
         NeoRetroCassettePlayerScreen(
             viewModel = viewModel,
             track = updatedTrack,
-            accentColor = accentColor,
-            surfaceColor = surfaceColor,
-            onBgColor = onBgColor,
             onShowTrackProperties = onShowTrackProperties
         )
         return
@@ -163,8 +160,8 @@ fun FocusedNowPlayingScreen(
         activeScrubPositionMs = null
     }
 
-    LaunchedEffect(track) {
-        viewModel.fetchLyricsIfMissing(track)
+    LaunchedEffect(track.id, updatedTrack.isMetadataPending) {
+        viewModel.fetchLyrics(updatedTrack)
     }
     
     if (showSleepTimerDialog) {
@@ -800,9 +797,7 @@ fun FocusedNowPlayingScreen(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    // Neo reads lyrics embedded in the file's tags only; sidecar .lrc files are
-                                    // not supported (the old hint suggested placing one next to the song).
-                                    "Embed lyrics (plain or synced LRC) in the song's tags to show them here",
+                                    "Copy the song again from Neo on your PC to bring its lyrics along, or put a .lrc file with the song's name next to it",
                                     color = onBgColor.copy(alpha = 0.35f),
                                     fontSize = 11.sp,
                                     fontFamily = FontFamily.Monospace,

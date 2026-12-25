@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.Color
 import androidx.palette.graphics.Palette
+import com.example.util.CoverStripes
 import com.example.PlaybackController
 import com.example.Screen
 import com.example.data.MusicRepository
@@ -35,6 +36,10 @@ class PlaybackViewModel(
     private val _currentBgColor = MutableStateFlow(Color.Black)
     val currentBgColor: StateFlow<Color> = _currentBgColor.asStateFlow()
 
+    /** Label stripes of the retro cassette, taken from the current cover. */
+    private val _coverStripes = MutableStateFlow(CoverStripes.DEFAULT)
+    val coverStripes: StateFlow<List<Int>> = _coverStripes.asStateFlow()
+
     private var isRestoreCompleted = false
     private var lastSavedQueueHash = 0
     private var lastSavedQueueStr = ""
@@ -57,6 +62,7 @@ class PlaybackViewModel(
     fun updatePalette(bitmap: Bitmap?) {
         if (bitmap == null) {
             _currentBgColor.value = Color.Black
+            _coverStripes.value = CoverStripes.DEFAULT
             return
         }
         scope.launch(Dispatchers.Default) {
@@ -64,6 +70,9 @@ class PlaybackViewModel(
                 val palette = Palette.from(bitmap).generate()
                 val color = palette.getDarkMutedColor(0xFF000000.toInt())
                 _currentBgColor.value = Color(color)
+                _coverStripes.value = CoverStripes.pick(
+                    palette.swatches.map { CoverStripes.Swatch(it.rgb, it.population) }
+                )
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 _currentBgColor.value = Color.Black

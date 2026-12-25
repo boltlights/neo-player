@@ -15,7 +15,7 @@ A clean, offline music player for Android. Neo plays the music already on your p
 **Library**
 - Browse by songs, genres, artists, albums and playlists, with customizable and reorderable tabs
 - Load music from the Android media library or from folders you choose, with excluded folders
-- Search across titles, artists, albums, lyrics and tags, with `genre:`, `year:` and `tag:` filters
+- Search across titles, artists, albums, genres and tags, with `genre:`, `year:` and `tag:` filters
 - Natural sorting, so "Track 2" comes before "Track 10"
 - Album art in the lists and at full resolution in the player
 
@@ -32,8 +32,8 @@ A clean, offline music player for Android. Neo plays the music already on your p
 **Now Playing**
 - Swipe between covers with an animated carousel transition
 - Album art styles: rotating CD (spin it to scrub), rounded, square, cookie and soft burst
-- Synchronized (LRC) and plain lyrics embedded in your files
-- **Neo Retro** theme, a cassette-deck player with spinning reels
+- Synchronized (LRC) and plain lyrics, from your files' tags or from `.lrc` files next to them
+- **Neo Retro** theme, a cassette recorder with moving tape, handwritten labels, six colours and optional album covers on the cassette
 
 **Playlists**
 - Create, rename, reorder and delete playlists, and set a custom cover
@@ -67,14 +67,14 @@ Unit tests run with the `testDebugUnitTest` Gradle task (Robolectric, SDK 35).
 | Area | Library |
 |---|---|
 | Language / UI | Kotlin 2.2, Jetpack Compose, Material 3 |
-| Playback | AndroidX Media3 1.5 (ExoPlayer, MediaSession) |
+| Playback | AndroidX Media3 1.11 (ExoPlayer, MediaSession) |
 | Storage | Room (SQLite) |
 | Images | Coil |
 | Tag reading | jaudiotagger, Android MediaMetadataRetriever |
 
 ## Known limitations
 
-- **Lyrics** are read only from tags inside the audio file. Separate `.lrc` files are not supported yet.
+- **Lyrics files** (`.lrc`) need the same name as the song, in the same folder, and Neo needs access to that folder through your chosen music folders.
 - **ReplayGain** volume normalization is still being verified and may not apply to every file.
 - **Android Auto** shows the library, but starting playback from the car is not finished yet.
 
@@ -86,6 +86,7 @@ Bug reports and pull requests are welcome. Please open an issue first for larger
 
 - [Auxio](https://github.com/OxygenCobalt/Auxio), whose cover-swipe design and stable song IDs inspired Neo's own implementations. No Auxio code is included.
 - The open-source libraries listed under the tech stack.
+- The handwriting, typewriter and display fonts of the Neo Retro player come from Google Fonts. Their licenses (SIL OFL 1.1 and Apache 2.0) are in [licenses](licenses).
 
 ## License
 

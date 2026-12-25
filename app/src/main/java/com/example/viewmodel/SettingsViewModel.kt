@@ -4,6 +4,7 @@ import android.app.Application
 import com.example.AlbumArtStyle
 import com.example.AppThemeMode
 import com.example.LibraryAlbumArtStyle
+import com.example.RetroColor
 import com.example.MusicThemeStyle
 import com.example.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +23,8 @@ class SettingsViewModel(
     val appThemeMode: StateFlow<AppThemeMode> = settingsRepository.appThemeMode
     val useBlackTheme: StateFlow<Boolean> = settingsRepository.useBlackTheme
     val isAmoledEnabled: StateFlow<Boolean> = settingsRepository.useBlackTheme
+    val retroColor: StateFlow<RetroColor> = settingsRepository.retroColor
+    val retroCoverLabel: StateFlow<Boolean> = settingsRepository.retroCoverLabel
     val albumArtStyle: StateFlow<AlbumArtStyle> = settingsRepository.albumArtStyle
     val libraryAlbumArtStyle: StateFlow<LibraryAlbumArtStyle> = settingsRepository.libraryAlbumArtStyle
     val rotateCd: StateFlow<Boolean> = settingsRepository.rotateCd
@@ -50,6 +53,14 @@ class SettingsViewModel(
 
     fun setUseBlackTheme(enabled: Boolean) {
         scope.launch { settingsRepository.setUseBlackTheme(enabled) }
+    }
+
+    fun setRetroCoverLabel(enabled: Boolean) {
+        scope.launch { settingsRepository.setRetroCoverLabel(enabled) }
+    }
+
+    fun setRetroColor(color: RetroColor) {
+        scope.launch { settingsRepository.setRetroColor(color) }
     }
 
     fun setAlbumArtStyle(style: AlbumArtStyle) {

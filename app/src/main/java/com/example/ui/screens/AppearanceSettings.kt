@@ -646,6 +646,22 @@ fun ThemesScreen(
                 }
             }
 
+            if (activeThemeMode == AppThemeMode.NEO_RETRO) {
+                item {
+                    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                        Text(
+                            "RETRO PLAYER LOOK",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            color = accentColor,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                        RetroLookOptions(viewModel, ink = onBgColor)
+                    }
+                }
+            }
+
             // 2. COLORS SUBSECTION HEADER
             item {
                 Spacer(modifier = Modifier.height(8.dp))

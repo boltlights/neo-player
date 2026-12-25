@@ -1,0 +1,3 @@
+- New Neo Retro player: a realistic cassette recorder with metal keys and moving tape
+- Six colours, handwritten song titles, and album covers on the cassette if you want them
+- Lyrics files: Neo reads the .lrc file next to a song
